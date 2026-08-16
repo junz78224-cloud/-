@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>數字辨識系統</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:linear-gradient(135deg,#667eea,#764ba2);
+}
+
+.container{
+    width:700px;
+    background:white;
+    padding:30px;
+    border-radius:20px;
+    text-align:center;
+    box-shadow:0 10px 30px rgba(0,0,0,.2);
+}
+
+h1{
+    margin-bottom:20px;
+}
+
+input{
+    margin:20px 0;
+}
+
+#preview{
+    max-width:300px;
+    max-height:300px;
+    display:none;
+    margin:20px auto;
+    border-radius:10px;
+    border:3px solid #ddd;
+}
+
+#bestResult{
+    margin:20px 0;
+    font-size:28px;
+    font-weight:bold;
+}
+
+.result{
+    margin-top:20px;
+}
+
+.result-item{
+    margin:10px 0;
+    text-align:left;
+}
+
+.label{
+    margin-bottom:5px;
+}
+
+.bar{
+    height:25px;
+    background:#eee;
+    border-radius:20px;
+    overflow:hidden;
+}
+
+.fill{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,#36d1dc,#5b86e5);
+    transition:.5s;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>數字辨識系統</h1>
+
+    <p>請上傳一張數字圖片</p>
+
+    <input type="file" id="imageUpload" accept="image/*">
+
+    <img id="preview">
+
+    <div id="bestResult"></div>
+
+    <div id="results" class="result"></div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+<script>
+const URL =
+"https://teachablemachine.withgoogle.com/models/GZmMMfPeB/";
+
+let model;
+
+async function loadModel(){
+
+    const modelURL=URL+"model.json";
+    const metadataURL=URL+"metadata.json";
+
+    model=await tmImage.load(modelURL,metadataURL);
+
+    console.log("模型載入完成");
+}
+
+loadModel();
+
+const imageUpload=document.getElementById("imageUpload");
+const preview=document.getElementById("preview");
+const results=document.getElementById("results");
+const bestResult=document.getElementById("bestResult");
+
+imageUpload.addEventListener("change",function(event){
+
+    const file=event.target.files[0];
+
+    if(!file)return;
+
+    const reader=new FileReader();
+
+    reader.onload=function(e){
+
+        preview.src=e.target.result;
+        preview.style.display="block";
+
+        preview.onload=function(){
+            predict();
+        };
+    };
+
+    reader.readAsDataURL(file);
+});
+
+async function predict(){
+
+    if(!model)return;
+
+    const prediction=await model.predict(preview);
+
+    results.innerHTML="";
+
+    let highest=0;
+    let bestLabel="";
+
+    prediction.forEach(item=>{
+
+        const percent=(item.probability*100).toFixed(2);
+
+        if(item.probability>highest){
+
+            highest=item.probability;
+            bestLabel=item.className;
+        }
+
+        results.innerHTML+=`
+        <div class="result-item">
+
+            <div class="label">
+                ${item.className}：${percent}%
+            </div>
+
+            <div class="bar">
+                <div
+                    class="fill"
+                    style="width:${percent}%">
+                </div>
+            </div>
+
+        </div>
+        `;
+    });
+
+    bestResult.innerHTML=
+    `辨識結果：${bestLabel}
+    (${(highest*100).toFixed(2)}%)`;
+}
+</script>
+
+</body>
+</html>
